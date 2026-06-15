@@ -1,0 +1,1533 @@
+```react
+import React, { useState, useEffect } from 'react';
+
+// Imágenes premium con temática gaming para el carrusel
+const CAROUSEL_IMAGES = [
+  {
+    title: "Call of Duty: Mobile",
+    subtitle: "Combates tácticos de alta intensidad",
+    url: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&q=80&w=1200",
+    color: "from-amber-600/80"
+  },
+  {
+    title: "Free Fire",
+    subtitle: "Sobrevive con estilo y domina el campo",
+    url: "https://images.unsplash.com/photo-1553481187-be93c21490a9?auto=format&fit=crop&q=80&w=1200",
+    color: "from-orange-600/80"
+  },
+  {
+    title: "Blood Strike",
+    subtitle: "Acción desenfrenada en Battle Royale moderno",
+    url: "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&q=80&w=1200",
+    color: "from-red-600/80"
+  }
+];
+
+// Usuarios iniciales pre-cargados para la tabla de posiciones y simulación
+const INITIAL_USERS = [
+  { id: "u1", username: "GhostTáctico", email: "ghost@cod.com", game: "Call of Duty", points: 1750, refCode: "GHOST99", referralsCount: 7, completedMissions: ["m1"] },
+  { id: "u2", username: "Alok_Pro", email: "alok@freefire.com", game: "Free Fire", points: 1250, refCode: "ALOKFF", referralsCount: 5, completedMissions: ["m2"] },
+  { id: "u3", username: "ViperStriker", email: "viper@strike.com", game: "Blood Strike", points: 1000, refCode: "VIPER88", referralsCount: 4, completedMissions: [] },
+  { id: "u4", username: "SlayerFPS", email: "slayer@gaming.com", game: "Call of Duty", points: 750, refCode: "SLAYER7", referralsCount: 3, completedMissions: ["m1", "m3"] },
+  { id: "u5", username: "DiamanteGamer", email: "diams@freefire.com", game: "Free Fire", points: 500, refCode: "DIAMS0", referralsCount: 2, completedMissions: ["m2"] }
+];
+
+// Publicaciones iniciales de la comunidad
+const INITIAL_POSTS = [
+  {
+    id: "p1",
+    author: "Administrador",
+    type: "poll",
+    content: "¿Qué recompensa les gustaría ver más en los sorteos mensuales de la próxima temporada?",
+    image: "https://images.unsplash.com/photo-1612287230202-1bf1d85d1bdf?auto=format&fit=crop&q=80&w=800",
+    pollOptions: [
+      { text: "Pases Élite completos", votes: 42 },
+      { text: "Paquetes de 1000 Diamantes", votes: 89 },
+      { text: "Skins de armas Legendarias", votes: 61 }
+    ],
+    userVoted: null,
+    reactions: { "🔥": 124, "💖": 86, "😮": 35 },
+    userReactions: [],
+    date: "Hace 2 horas"
+  },
+  {
+    id: "p2",
+    author: "Administrador",
+    type: "announcement",
+    content: "¡Bienvenidos al nuevo canal oficial de novedades! Recuerden que por cada amigo que inviten usando su código de referencia único en la sección de Registro, obtendrán de inmediato 250 puntos acumulables para canjear en los sorteos mensuales de la plataforma o realizar las misiones diarias. ¡A compartir!",
+    image: "https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&q=80&w=800",
+    reactions: { "🔥": 210, "👍": 150, "🎉": 182 },
+    userReactions: [],
+    date: "Ayer"
+  }
+];
+
+// Misiones iniciales configuradas por defecto
+const INITIAL_MISSIONS = [
+  {
+    id: "m1",
+    title: "Seguir grupo de WhatsApp de Free Fire",
+    description: "Únete a nuestro grupo oficial para recibir novedades instantáneas, organizar salas privadas y participar en sorteos rápidos diarios de diamantes.",
+    points: 150,
+    link: "https://chat.whatsapp.com/invite/freefire-demo",
+    game: "Free Fire"
+  },
+  {
+    id: "m2",
+    title: "Seguir comunidad de WhatsApp de COD Mobile",
+    description: "Forma parte del canal informativo de Call of Duty. Enterate de las mejores clases, torneos activos y el meta semanal.",
+    points: 150,
+    link: "https://chat.whatsapp.com/invite/codmobile-demo",
+    game: "Call of Duty"
+  },
+  {
+    id: "m3",
+    title: "Seguir comunidad de Blood Strike",
+    description: "Forma parte de la comunidad de Blood Strike en WhatsApp. Encuentra escuadra de forma inmediata y comparte tus mejores jugadas.",
+    points: 200,
+    link: "https://chat.whatsapp.com/invite/bloodstrike-demo",
+    game: "Blood Strike"
+  }
+];
+
+export default function App() {
+  // --- Estados de Datos ---
+  const [users, setUsers] = useState(() => {
+    const saved = localStorage.getItem('g_platform_users_v2');
+    return saved ? JSON.parse(saved) : INITIAL_USERS;
+  });
+
+  const [currentUser, setCurrentUser] = useState(() => {
+    const saved = localStorage.getItem('g_platform_current_v2');
+    return saved ? JSON.parse(saved) : null;
+  });
+
+  const [communityPosts, setCommunityPosts] = useState(() => {
+    const saved = localStorage.getItem('g_platform_posts_v2');
+    return saved ? JSON.parse(saved) : INITIAL_POSTS;
+  });
+
+  const [giveaways, setGiveaways] = useState(() => {
+    const saved = localStorage.getItem('g_platform_giveaways_v2');
+    if (saved) return JSON.parse(saved);
+    return [
+      { id: "g1", title: "Pase de Batalla / Élite", type: "Pase Élite", description: "Válido para el pase activo de la temporada del juego que elijas.", cost: 250, participants: ["u1", "u2", "u4"], winner: null },
+      { id: "g2", title: "Mega Pack de Diamantes / CP", type: "Moneda de Juego", description: "1060 Diamantes para Free Fire / 1000 CP para COD Mobile / Equivalente en Gold de Blood Strike.", cost: 500, participants: ["u1", "u3"], winner: null },
+      { id: "g3", title: "Skin de Arma Premium", type: "Caja de Sorteo", description: "Cofre con skin permanente de nivel épico o superior a elección del ganador.", cost: 750, participants: ["u2", "u3"], winner: null }
+    ];
+  });
+
+  const [winnersHistory, setWinnersHistory] = useState(() => {
+    const saved = localStorage.getItem('g_platform_winners_v2');
+    return saved ? JSON.parse(saved) : [
+      { id: "wh1", date: "Sorteo Mayo 2026", prize: "Pase de Batalla COD Mobile", winnerName: "GhostTáctico" },
+      { id: "wh2", date: "Sorteo Mayo 2026", prize: "1060 Diamantes FF", winnerName: "Alok_Pro" }
+    ];
+  });
+
+  const [missions, setMissions] = useState(() => {
+    const saved = localStorage.getItem('g_platform_missions_v2');
+    return saved ? JSON.parse(saved) : INITIAL_MISSIONS;
+  });
+
+  // --- Navegación y Vistas ---
+  const [activeTab, setActiveTab] = useState("inicio"); // inicio, misiones, comunidad, sorteos, top
+  const [isAdminMode, setIsAdminMode] = useState(false);
+  const [adminPassword, setAdminPassword] = useState("");
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+
+  // --- Estado del Carrusel ---
+  const [carouselIndex, setCarouselIndex] = useState(0);
+
+  // --- Formularios de Registro ---
+  const [regGame, setRegGame] = useState("Free Fire");
+  const [regEmail, setRegEmail] = useState("");
+  const [regUsername, setRegUsername] = useState("");
+  const [regReferralInput, setRegReferralInput] = useState("");
+  const [regError, setRegError] = useState("");
+  const [regSuccess, setRegSuccess] = useState("");
+
+  // --- Formularios de Creación (Admin) ---
+  const [newPostType, setNewPostType] = useState("announcement");
+  const [newPostContent, setNewPostContent] = useState("");
+  const [newPostImage, setNewPostImage] = useState("");
+  const [newPostPollOptions, setNewPostPollOptions] = useState(["", ""]);
+
+  // --- Edición de Premios de Sorteos (Admin) ---
+  const [editingGiveaway, setEditingGiveaway] = useState(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editType, setEditType] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editCost, setEditCost] = useState("");
+
+  // --- Edición y Creación de Misiones (Admin) ---
+  const [editingMission, setEditingMission] = useState(null);
+  const [editMName, setEditMName] = useState("");
+  const [editMDesc, setEditMDesc] = useState("");
+  const [editMPoints, setEditMPoints] = useState("");
+  const [editMLink, setEditMLink] = useState("");
+  const [editMGame, setEditMGame] = useState("Free Fire");
+
+  const [newMName, setNewMName] = useState("");
+  const [newMDesc, setNewMDesc] = useState("");
+  const [newMPoints, setNewMPoints] = useState("");
+  const [newMLink, setNewMLink] = useState("");
+  const [newMGame, setNewMGame] = useState("Free Fire");
+
+  // --- Persistencia en LocalStorage ---
+  useEffect(() => {
+    localStorage.setItem('g_platform_users_v2', JSON.stringify(users));
+  }, [users]);
+
+  useEffect(() => {
+    localStorage.setItem('g_platform_current_v2', JSON.stringify(currentUser));
+  }, [currentUser]);
+
+  useEffect(() => {
+    localStorage.setItem('g_platform_posts_v2', JSON.stringify(communityPosts));
+  }, [communityPosts]);
+
+  useEffect(() => {
+    localStorage.setItem('g_platform_giveaways_v2', JSON.stringify(giveaways));
+  }, [giveaways]);
+
+  useEffect(() => {
+    localStorage.setItem('g_platform_winners_v2', JSON.stringify(winnersHistory));
+  }, [winnersHistory]);
+
+  useEffect(() => {
+    localStorage.setItem('g_platform_missions_v2', JSON.stringify(missions));
+  }, [missions]);
+
+  // --- Efecto del Carrusel Automático ---
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCarouselIndex((prev) => (prev + 1) % CAROUSEL_IMAGES.length);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // --- Registro de Usuario ---
+  const handleRegister = (e) => {
+    e.preventDefault();
+    setRegError("");
+    setRegSuccess("");
+
+    if (!regEmail.trim() || !regUsername.trim()) {
+      setRegError("Por favor completa los campos de correo y nombre de usuario.");
+      return;
+    }
+
+    const exists = users.find(u => u.email.toLowerCase() === regEmail.toLowerCase());
+    if (exists) {
+      setCurrentUser(exists);
+      setRegSuccess(`¡Bienvenido de vuelta, ${exists.username}!`);
+      return;
+    }
+
+    let updatedUsers = [...users];
+
+    if (regReferralInput.trim()) {
+      const targetUserIndex = updatedUsers.findIndex(u => u.refCode.toUpperCase() === regReferralInput.trim().toUpperCase());
+      if (targetUserIndex !== -1) {
+        updatedUsers[targetUserIndex] = {
+          ...updatedUsers[targetUserIndex],
+          points: updatedUsers[targetUserIndex].points + 250,
+          referralsCount: updatedUsers[targetUserIndex].referralsCount + 1
+        };
+      } else {
+        setRegError("El código de referido ingresado no es válido (se registrará sin referido).");
+      }
+    }
+
+    const generatedCode = "REF-" + Math.random().toString(36).substr(2, 5).toUpperCase();
+    const newUser = {
+      id: "u_" + Date.now(),
+      username: regUsername.trim(),
+      email: regEmail.trim(),
+      game: regGame,
+      points: 0,
+      refCode: generatedCode,
+      referralsCount: 0,
+      completedMissions: []
+    };
+
+    updatedUsers.push(newUser);
+    setUsers(updatedUsers);
+    setCurrentUser(newUser);
+    setRegSuccess(`¡Te has registrado con éxito como ${newUser.username}! Tu código de referido es: ${generatedCode}`);
+    
+    setRegEmail("");
+    setRegUsername("");
+    setRegReferralInput("");
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setRegSuccess("");
+  };
+
+  // --- Autenticación de Administrador ---
+  const handleAdminLogin = (e) => {
+    e.preventDefault();
+    if (adminPassword === "admin123") {
+      setIsAdminAuthenticated(true);
+      setAdminPassword("");
+    } else {
+      alert("Contraseña incorrecta. Intenta con 'admin123'");
+    }
+  };
+
+  // --- Acciones de Comunidad ---
+  const handleVote = (postId, optionIndex) => {
+    if (!currentUser) {
+      alert("Debes estar registrado para poder votar en las encuestas comunitarias.");
+      return;
+    }
+
+    setCommunityPosts(prevPosts => prevPosts.map(post => {
+      if (post.id !== postId) return post;
+      if (post.userVoted !== null) {
+        alert("Ya has votado en esta encuesta.");
+        return post;
+      }
+
+      const updatedOptions = [...post.pollOptions];
+      updatedOptions[optionIndex] = {
+        ...updatedOptions[optionIndex],
+        votes: updatedOptions[optionIndex].votes + 1
+      };
+
+      return {
+        ...post,
+        pollOptions: updatedOptions,
+        userVoted: optionIndex
+      };
+    }));
+  };
+
+  const handleReact = (postId, emoji) => {
+    if (!currentUser) {
+      alert("Inicia sesión o regístrate para reaccionar a las publicaciones.");
+      return;
+    }
+
+    setCommunityPosts(prevPosts => prevPosts.map(post => {
+      if (post.id !== postId) return post;
+      
+      const userReactions = post.userReactions || [];
+      const alreadyReacted = userReactions.includes(emoji);
+      
+      const newReactions = { ...post.reactions };
+      let newUsersReactions = [...userReactions];
+
+      if (alreadyReacted) {
+        newReactions[emoji] = Math.max(0, (newReactions[emoji] || 1) - 1);
+        newUsersReactions = newUsersReactions.filter(r => r !== emoji);
+      } else {
+        newReactions[emoji] = (newReactions[emoji] || 0) + 1;
+        newUsersReactions.push(emoji);
+      }
+
+      return {
+        ...post,
+        reactions: newReactions,
+        userReactions: newUsersReactions
+      };
+    }));
+  };
+
+  // --- Crear publicación de comunidad (Admin) ---
+  const handleAddOptionField = () => {
+    if (newPostPollOptions.length < 5) {
+      setNewPostPollOptions([...newPostPollOptions, ""]);
+    }
+  };
+
+  const handlePollOptionChange = (index, value) => {
+    const updated = [...newPostPollOptions];
+    updated[index] = value;
+    setNewPostPollOptions(updated);
+  };
+
+  const handleCreateCommunityPost = (e) => {
+    e.preventDefault();
+    if (!newPostContent.trim()) return;
+
+    let postOptions = [];
+    if (newPostType === "poll") {
+      postOptions = newPostPollOptions
+        .filter(opt => opt.trim() !== "")
+        .map(opt => ({ text: opt, votes: 0 }));
+      if (postOptions.length < 2) {
+        alert("Una encuesta necesita al menos 2 opciones de respuesta.");
+        return;
+      }
+    }
+
+    const newPost = {
+      id: "p_" + Date.now(),
+      author: "Administrador 👑",
+      type: newPostType,
+      content: newPostContent,
+      image: newPostImage || null,
+      pollOptions: newPostType === "poll" ? postOptions : null,
+      userVoted: null,
+      reactions: { "🔥": 0, "💖": 0, "🎉": 0 },
+      userReactions: [],
+      date: "Hace unos instantes"
+    };
+
+    setCommunityPosts([newPost, ...communityPosts]);
+    setNewPostContent("");
+    setNewPostImage("");
+    setNewPostPollOptions(["", ""]);
+    alert("¡Publicación realizada con éxito en el canal!");
+  };
+
+  const handleDeletePost = (id) => {
+    if (window.confirm("¿Seguro que deseas eliminar esta publicación del canal comunitario?")) {
+      setCommunityPosts(communityPosts.filter(p => p.id !== id));
+    }
+  };
+
+  // --- Sorteos: Comprar Boletos ---
+  const handleEnterGiveaway = (giveawayId) => {
+    if (!currentUser) {
+      alert("Debes registrarte o iniciar sesión para poder participar en los sorteos.");
+      return;
+    }
+
+    const giveaway = giveaways.find(g => g.id === giveawayId);
+    if (!giveaway) return;
+
+    if (currentUser.points < giveaway.cost) {
+      alert(`Puntos insuficientes. Cada boleto cuesta ${giveaway.cost} puntos. Completa misiones o invita amigos para ganar puntos.`);
+      return;
+    }
+
+    const updatedUser = { ...currentUser, points: currentUser.points - giveaway.cost };
+    setCurrentUser(updatedUser);
+    setUsers(users.map(u => u.id === currentUser.id ? updatedUser : u));
+
+    setGiveaways(giveaways.map(g => {
+      if (g.id === giveawayId) {
+        return { ...g, participants: [...g.participants, currentUser.id] };
+      }
+      return g;
+    }));
+
+    alert(`¡Has adquirido 1 boleto para el sorteo de: ${giveaway.title}! Se te han descontado ${giveaway.cost} puntos.`);
+  };
+
+  // --- Sorteos: Modificar Premios (Admin) ---
+  const handleStartEditGiveaway = (g) => {
+    setEditingGiveaway(g.id);
+    setEditTitle(g.title);
+    setEditType(g.type);
+    setEditDescription(g.description);
+    setEditCost(g.cost);
+  };
+
+  const handleSaveGiveawayChanges = (e) => {
+    e.preventDefault();
+    setGiveaways(giveaways.map(g => {
+      if (g.id === editingGiveaway) {
+        return {
+          ...g,
+          title: editTitle,
+          type: editType,
+          description: editDescription,
+          cost: parseInt(editCost) || 100
+        };
+      }
+      return g;
+    }));
+    setEditingGiveaway(null);
+    alert("Premio modificado con éxito.");
+  };
+
+  // --- Realizar Sorteo Mensual (Admin) ---
+  const handleExecuteDraw = () => {
+    if (window.confirm("¿Estás seguro de que deseas ejecutar el sorteo mensual actual? Esto seleccionará al azar a los ganadores de cada uno de los 3 premios, los publicará en el historial y reiniciará las participaciones para el próximo mes.")) {
+      const newWinners = [];
+      const updatedGiveaways = giveaways.map(g => {
+        let winnerName = "Sin participantes";
+        if (g.participants.length > 0) {
+          const randomIndex = Math.floor(Math.random() * g.participants.length);
+          const winnerId = g.participants[randomIndex];
+          const winnerUser = users.find(u => u.id === winnerId);
+          winnerName = winnerUser ? `${winnerUser.username} (${winnerUser.email})` : "Jugador Anónimo";
+        }
+
+        newWinners.push({
+          id: "wh_" + Date.now() + Math.random(),
+          date: `Sorteo Mensual - ${new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}`,
+          prize: `${g.title} (${g.type})`,
+          winnerName: winnerName
+        });
+
+        return {
+          ...g,
+          participants: [],
+          winner: winnerName
+        };
+      });
+
+      setGiveaways(updatedGiveaways);
+      setWinnersHistory([...newWinners, ...winnersHistory]);
+      alert("¡Sorteo mensual ejecutado con éxito! Revisa la lista de ganadores históricos.");
+    }
+  };
+
+  // --- Gestión de Misiones (Admin) ---
+  const handleStartEditMission = (m) => {
+    setEditingMission(m.id);
+    setEditMName(m.title);
+    setEditMDesc(m.description);
+    setEditMPoints(m.points);
+    setEditMLink(m.link);
+    setEditMGame(m.game);
+  };
+
+  const handleSaveMissionChanges = (e) => {
+    e.preventDefault();
+    setMissions(missions.map(m => {
+      if (m.id === editingMission) {
+        return {
+          ...m,
+          title: editMName,
+          description: editMDesc,
+          points: parseInt(editMPoints) || 0,
+          link: editMLink,
+          game: editMGame
+        };
+      }
+      return m;
+    }));
+    setEditingMission(null);
+    alert("Misión modificada con éxito.");
+  };
+
+  const handleCreateMission = (e) => {
+    e.preventDefault();
+    if (!newMName || !newMLink) return;
+
+    const newM = {
+      id: "m_" + Date.now(),
+      title: newMName,
+      description: newMDesc,
+      points: parseInt(newMPoints) || 100,
+      link: newMLink,
+      game: newMGame
+    };
+
+    setMissions([...missions, newM]);
+    setNewMName("");
+    setNewMDesc("");
+    setNewMPoints("");
+    setNewMLink("");
+    setNewMGame("Free Fire");
+    alert("¡Nueva misión añadida con éxito!");
+  };
+
+  const handleDeleteMission = (id) => {
+    if (window.confirm("¿Seguro que deseas eliminar esta misión?")) {
+      setMissions(missions.filter(m => m.id !== id));
+    }
+  };
+
+  // --- Misiones: Acción del Jugador ---
+  const handleCompleteMission = (mision) => {
+    if (!currentUser) {
+      alert("Debes estar registrado o iniciar sesión para poder completar misiones y acumular puntos.");
+      return;
+    }
+
+    const alreadyCompleted = currentUser.completedMissions?.includes(mision.id);
+    if (alreadyCompleted) {
+      alert("Ya has completado esta misión previamente.");
+      return;
+    }
+
+    // Abrir el link configurado por el Administrador en una nueva pestaña
+    window.open(mision.link, '_blank');
+
+    // Confirmar recompensa
+    setTimeout(() => {
+      const userCompletedList = currentUser.completedMissions ? [...currentUser.completedMissions, mision.id] : [mision.id];
+      const updatedUser = {
+        ...currentUser,
+        points: currentUser.points + mision.points,
+        completedMissions: userCompletedList
+      };
+
+      setCurrentUser(updatedUser);
+      setUsers(users.map(u => u.id === currentUser.id ? updatedUser : u));
+      alert(`¡Has completado la misión con éxito! Sumaste +${mision.points} puntos a tu cuenta.`);
+    }, 1000);
+  };
+
+  const copyReferralCode = (code) => {
+    const dummy = document.createElement("textarea");
+    document.body.appendChild(dummy);
+    dummy.value = code;
+    dummy.select();
+    document.execCommand("copy");
+    document.body.removeChild(dummy);
+    alert("¡Código de referido copiado! Envíaselo a tus amigos para que lo ingresen al registrarse y sumarás 250 puntos.");
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans flex flex-col selection:bg-purple-600 selection:text-white">
+      
+      {/* BARRA SUPERIOR DE SIMULACIÓN Y CAMBIO DE ROLES */}
+      <div className="bg-slate-900 border-b border-purple-500/20 py-2.5 px-4 sticky top-0 z-50 shadow-md">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Rol Activo:</span>
+            <div className="flex bg-slate-950 rounded-lg p-0.5 border border-slate-800">
+              <button 
+                onClick={() => setIsAdminMode(false)}
+                className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${!isAdminMode ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-slate-200'}`}
+              >
+                🎮 Vista Jugadores
+              </button>
+              <button 
+                onClick={() => setIsAdminMode(true)}
+                className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${isAdminMode ? 'bg-purple-600 text-white shadow' : 'text-slate-400 hover:text-slate-200'}`}
+              >
+                👑 Vista Administrador
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 text-xs">
+            {currentUser ? (
+              <div className="flex items-center gap-3 bg-slate-950/60 px-3 py-1.5 rounded-lg border border-indigo-500/30">
+                <span className="text-slate-300">👤 <strong>{currentUser.username}</strong> ({currentUser.game})</span>
+                <span className="text-amber-400 font-bold">🏆 {currentUser.points} Pts</span>
+                <button 
+                  onClick={handleLogout}
+                  className="text-red-400 hover:text-red-300 transition underline font-medium"
+                >
+                  Salir
+                </button>
+              </div>
+            ) : (
+              <span className="text-slate-400 italic">Sin cuenta activa. Regístrate en Inicio.</span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* HEADER DE LA APLICACIÓN */}
+      <header className="bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-950 border-b border-indigo-900/30 py-6 px-4">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl shadow-lg shadow-indigo-500/20">
+              <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728m-9.9-2.829a5 5 0 010-7.071m7.072 0a5 5 0 010 7.07m-4.243-4.243a1.5 1.5 0 112.122 0 1.5 1.5 0 01-2.122 0z" />
+              </svg>
+            </div>
+            <div>
+              <h1 className="text-2xl md:text-3xl font-black bg-gradient-to-r from-white via-indigo-200 to-purple-400 bg-clip-text text-transparent tracking-tight uppercase">
+                GamerArena
+              </h1>
+              <p className="text-xs text-indigo-400 font-medium tracking-widest uppercase">Canales de WhatsApp, Misiones y Sorteos</p>
+            </div>
+          </div>
+
+          <nav className="flex flex-wrap bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 shadow-xl">
+            <button 
+              onClick={() => { setActiveTab("inicio"); setIsAdminMode(false); }}
+              className={`px-4 py-2 text-sm font-bold rounded-lg transition-all ${activeTab === "inicio" && !isAdminMode ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-slate-200"}`}
+            >
+              🏠 Inicio
+            </button>
+            <button 
+              onClick={() => { setActiveTab("misiones"); setIsAdminMode(false); }}
+              className={`px-4 py-2 text-sm font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeTab === "misiones" && !isAdminMode ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-slate-200"}`}
+            >
+              🎯 Misiones
+            </button>
+            <button 
+              onClick={() => { setActiveTab("comunidad"); setIsAdminMode(false); }}
+              className={`px-4 py-2 text-sm font-bold rounded-lg transition-all ${activeTab === "comunidad" && !isAdminMode ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-slate-200"}`}
+            >
+              💬 Comunidad
+            </button>
+            <button 
+              onClick={() => { setActiveTab("sorteos"); setIsAdminMode(false); }}
+              className={`px-4 py-2 text-sm font-bold rounded-lg transition-all ${activeTab === "sorteos" && !isAdminMode ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-slate-200"}`}
+            >
+              🎁 Sorteos
+            </button>
+            <button 
+              onClick={() => { setActiveTab("top"); setIsAdminMode(false); }}
+              className={`px-4 py-2 text-sm font-bold rounded-lg transition-all ${activeTab === "top" && !isAdminMode ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-slate-200"}`}
+            >
+              🔥 Top
+            </button>
+          </nav>
+        </div>
+      </header>
+
+      {/* BANNER CARRUSEL AUTOMÁTICO */}
+      <section className="relative h-56 md:h-80 w-full overflow-hidden bg-slate-900 border-b border-indigo-950">
+        {CAROUSEL_IMAGES.map((img, index) => (
+          <div
+            key={index}
+            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${index === carouselIndex ? "opacity-100 z-10" : "opacity-0 z-0"}`}
+          >
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/40 to-transparent z-10" />
+            <div className={`absolute inset-0 bg-gradient-to-r ${img.color} mix-blend-multiply opacity-60 z-10`} />
+            <img 
+              src={img.url} 
+              alt={img.title}
+              className="w-full h-full object-cover transform scale-105"
+            />
+            <div className="absolute bottom-6 left-4 md:left-12 z-20 max-w-lg">
+              <span className="bg-indigo-600 text-white text-[9px] tracking-widest font-black uppercase px-2 py-0.5 rounded mb-2 inline-block">
+                Juego Oficial
+              </span>
+              <h3 className="text-2xl md:text-4xl font-black text-white drop-shadow-md uppercase tracking-tight">
+                {img.title}
+              </h3>
+              <p className="text-slate-200 text-xs mt-1 drop-shadow font-medium">
+                {img.subtitle}
+              </p>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      {/* CONTENIDO PRINCIPAL */}
+      <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6">
+
+        {/* MODO ADMINISTRADOR */}
+        {isAdminMode ? (
+          <div className="bg-slate-900 rounded-2xl border border-purple-500/30 p-6 shadow-2xl space-y-8">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-800 pb-4">
+              <div>
+                <h2 className="text-2xl font-black text-purple-400 uppercase flex items-center gap-2">
+                  👑 GESTIÓN DE LA PLATAFORMA (ADMIN)
+                </h2>
+                <p className="text-xs text-slate-400">Administra los 3 premios mensuales de sorteos, configura los links de las misiones y publica novedades en la comunidad.</p>
+              </div>
+              <div className="bg-slate-950 px-3 py-1.5 rounded border border-slate-800 text-xs text-slate-400">
+                Contraseña actual: <span className="text-purple-400 font-mono">admin123</span>
+              </div>
+            </div>
+
+            {!isAdminAuthenticated ? (
+              <div className="max-w-md mx-auto py-12 text-center">
+                <span className="text-4xl mb-3 block">🔒</span>
+                <h3 className="text-lg font-bold mb-2">Acceso de Líder Requerido</h3>
+                <p className="text-slate-400 text-xs mb-6">Proporciona la contraseña para desbloquear el panel de edición de premios, misiones y publicaciones oficiales.</p>
+                <form onSubmit={handleAdminLogin} className="flex gap-2">
+                  <input 
+                    type="password" 
+                    value={adminPassword}
+                    onChange={(e) => setAdminPassword(e.target.value)}
+                    placeholder="Contraseña del Administrador"
+                    className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500"
+                  />
+                  <button 
+                    type="submit"
+                    className="bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs px-4 rounded-lg transition"
+                  >
+                    Ingresar
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                
+                {/* PARTE A: GESTIÓN DE MISIONES Y LINKS */}
+                <div className="space-y-6">
+                  
+                  {/* Crear Misión */}
+                  <div className="bg-slate-950 p-5 rounded-xl border border-slate-800 space-y-4">
+                    <h3 className="text-sm font-black text-purple-300 uppercase tracking-wider">
+                      ➕ Añadir Nueva Misión o Comunidad de WhatsApp
+                    </h3>
+                    <form onSubmit={handleCreateMission} className="space-y-3">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[10px] text-slate-400 uppercase">Nombre de la Misión</label>
+                          <input 
+                            type="text"
+                            required
+                            value={newMName}
+                            onChange={(e) => setNewMName(e.target.value)}
+                            placeholder="Ej. Unirse al grupo de WhatsApp"
+                            className="w-full bg-slate-900 border border-slate-800 rounded p-2 text-xs text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] text-slate-400 uppercase">Juego Asociado</label>
+                          <select
+                            value={newMGame}
+                            onChange={(e) => setNewMGame(e.target.value)}
+                            className="w-full bg-slate-900 border border-slate-800 rounded p-2 text-xs text-white"
+                          >
+                            <option value="Free Fire">Free Fire</option>
+                            <option value="Call of Duty">Call of Duty</option>
+                            <option value="Blood Strike">Blood Strike</option>
+                            <option value="General">General / Comunidad</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[10px] text-slate-400 uppercase">Enlace de Invitación de WhatsApp</label>
+                          <input 
+                            type="url"
+                            required
+                            value={newMLink}
+                            onChange={(e) => setNewMLink(e.target.value)}
+                            placeholder="https://chat.whatsapp.com/..."
+                            className="w-full bg-slate-900 border border-slate-800 rounded p-2 text-xs text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] text-slate-400 uppercase">Recompensa en Puntos</label>
+                          <input 
+                            type="number"
+                            required
+                            value={newMPoints}
+                            onChange={(e) => setNewMPoints(e.target.value)}
+                            placeholder="Recompensa en puntos (Ej. 250)"
+                            className="w-full bg-slate-900 border border-slate-800 rounded p-2 text-xs text-white"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] text-slate-400 uppercase">Descripción detallada</label>
+                        <textarea 
+                          rows="2"
+                          value={newMDesc}
+                          onChange={(e) => setNewMDesc(e.target.value)}
+                          placeholder="Instrucciones breves para el jugador..."
+                          className="w-full bg-slate-900 border border-slate-800 rounded p-2 text-xs text-white"
+                        />
+                      </div>
+
+                      <button 
+                        type="submit"
+                        className="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs py-2 rounded-lg transition uppercase tracking-wider"
+                      >
+                        Crear e Insertar Misión
+                      </button>
+                    </form>
+                  </div>
+
+                  {/* Listado de Misiones Existentes para Edición / Borrado */}
+                  <div className="bg-slate-950 p-5 rounded-xl border border-slate-800 space-y-4">
+                    <h3 className="text-sm font-black text-slate-300 uppercase tracking-wider">
+                      ✏️ Misiones y Comunidades Existentes
+                    </h3>
+                    <p className="text-[10px] text-slate-400">Puedes editar los enlaces oficiales de los grupos para redirigir a los jugadores.</p>
+
+                    <div className="space-y-3">
+                      {missions.map((m) => (
+                        <div key={m.id} className="p-3 bg-slate-900 rounded-lg border border-slate-800">
+                          {editingMission === m.id ? (
+                            <form onSubmit={handleSaveMissionChanges} className="space-y-2">
+                              <div className="grid grid-cols-2 gap-2">
+                                <input 
+                                  type="text" 
+                                  value={editMName} 
+                                  onChange={(e) => setEditMName(e.target.value)}
+                                  className="bg-slate-950 border border-slate-850 p-1.5 text-xs rounded text-white"
+                                />
+                                <input 
+                                  type="number" 
+                                  value={editMPoints} 
+                                  onChange={(e) => setEditMPoints(e.target.value)}
+                                  className="bg-slate-950 border border-slate-850 p-1.5 text-xs rounded text-white"
+                                />
+                              </div>
+                              <input 
+                                type="url" 
+                                value={editMLink} 
+                                onChange={(e) => setEditMLink(e.target.value)}
+                                className="w-full bg-slate-950 border border-slate-850 p-1.5 text-xs rounded text-white"
+                                placeholder="Link de WhatsApp"
+                              />
+                              <textarea 
+                                value={editMDesc} 
+                                onChange={(e) => setEditMDesc(e.target.value)}
+                                className="w-full bg-slate-950 border border-slate-850 p-1.5 text-xs rounded text-white"
+                              />
+                              <div className="flex gap-2 justify-end pt-1">
+                                <button type="button" onClick={() => setEditingMission(null)} className="text-[10px] bg-slate-800 px-2 py-1 rounded">Cancelar</button>
+                                <button type="submit" className="text-[10px] bg-emerald-600 px-2.5 py-1 rounded font-bold">Guardar</button>
+                              </div>
+                            </form>
+                          ) : (
+                            <div>
+                              <div className="flex justify-between items-start">
+                                <div>
+                                  <span className="bg-slate-950 text-indigo-400 text-[9px] font-bold px-1.5 py-0.5 rounded border border-slate-800 uppercase mr-2">{m.game}</span>
+                                  <span className="text-amber-400 text-xs font-bold font-mono">+{m.points} pts</span>
+                                  <h4 className="font-bold text-xs text-white mt-1">{m.title}</h4>
+                                  <p className="text-[10px] text-slate-400 font-mono truncate mt-1">Enlace: <span className="text-purple-400">{m.link}</span></p>
+                                </div>
+                                <div className="flex gap-1.5">
+                                  <button onClick={() => handleStartEditMission(m)} className="text-[10px] bg-slate-850 text-slate-300 px-2 py-1 rounded hover:bg-slate-800">✏️ Editar</button>
+                                  <button onClick={() => handleDeleteMission(m.id)} className="text-[10px] bg-red-950/40 text-red-400 px-2 py-1 rounded hover:bg-red-900/30">🗑️ Eliminar</button>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                </div>
+
+                {/* PARTE B: GESTIÓN DE LOS 3 PREMIOS MENSUALES Y SORTEOS */}
+                <div className="space-y-6">
+                  
+                  <div className="bg-slate-950 p-5 rounded-xl border border-slate-800 space-y-4">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                      <h3 className="text-sm font-black text-purple-300 uppercase tracking-wider">
+                        🎁 Control de Premios de Sorteos
+                      </h3>
+                      <button 
+                        onClick={handleExecuteDraw}
+                        className="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-black px-3 py-1.5 rounded uppercase tracking-wider transition shadow"
+                      >
+                        ⚡ EJECUTAR SORTEO MENSUAL
+                      </button>
+                    </div>
+                    <p className="text-xs text-slate-400">Cambia el título, tipo y costo en puntos de cada premio de forma autónoma. Solo tú posees estos privilegios.</p>
+
+                    <div className="space-y-3">
+                      {giveaways.map((g) => (
+                        <div key={g.id} className="p-3 bg-slate-900 rounded-lg border border-slate-850">
+                          {editingGiveaway === g.id ? (
+                            <form onSubmit={handleSaveGiveawayChanges} className="space-y-2">
+                              <div>
+                                <label className="text-[9px] text-slate-400 block">Título de Premio</label>
+                                <input type="text" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="w-full bg-slate-950 border border-slate-800 p-1.5 text-xs rounded text-white" />
+                              </div>
+                              <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                  <label className="text-[9px] text-slate-400 block">Categoría</label>
+                                  <input type="text" value={editType} onChange={(e) => setEditType(e.target.value)} className="w-full bg-slate-950 border border-slate-800 p-1.5 text-xs rounded text-white" />
+                                </div>
+                                <div>
+                                  <label className="text-[9px] text-slate-400 block">Costo (Puntos)</label>
+                                  <input type="number" value={editCost} onChange={(e) => setEditCost(e.target.value)} className="w-full bg-slate-950 border border-slate-800 p-1.5 text-xs rounded text-white" />
+                                </div>
+                              </div>
+                              <div>
+                                <label className="text-[9px] text-slate-400 block">Descripción</label>
+                                <textarea value={editDescription} onChange={(e) => setEditDescription(e.target.value)} className="w-full bg-slate-950 border border-slate-800 p-1.5 text-xs rounded text-white" />
+                              </div>
+                              <div className="flex gap-2 justify-end">
+                                <button type="button" onClick={() => setEditingGiveaway(null)} className="text-[10px] bg-slate-800 px-2 py-1 rounded">Cancelar</button>
+                                <button type="submit" className="text-[10px] bg-purple-600 px-2.5 py-1 rounded font-bold">Guardar</button>
+                              </div>
+                            </form>
+                          ) : (
+                            <div className="flex justify-between items-center">
+                              <div>
+                                <span className="bg-slate-950 text-amber-400 text-[10px] font-bold px-1.5 py-0.5 rounded border border-slate-800 mr-2">{g.type}</span>
+                                <span className="text-slate-400 text-[11px]">Boleto: {g.cost} Pts</span>
+                                <h4 className="font-bold text-xs text-white mt-1">{g.title}</h4>
+                                <p className="text-[11px] text-slate-400">{g.description}</p>
+                              </div>
+                              <button onClick={() => handleStartEditGiveaway(g)} className="text-[10px] bg-slate-850 px-2.5 py-1.5 rounded text-white hover:bg-slate-800">✏️ Editar</button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Publicar en Comunidad */}
+                  <div className="bg-slate-950 p-5 rounded-xl border border-slate-800 space-y-4">
+                    <h3 className="text-sm font-black text-purple-300 uppercase tracking-wider">
+                      📢 Publicar Comunicación o Encuesta Unidireccional
+                    </h3>
+                    <form onSubmit={handleCreateCommunityPost} className="space-y-3">
+                      <div className="flex gap-2">
+                        <button 
+                          type="button" 
+                          onClick={() => setNewPostType("announcement")} 
+                          className={`flex-1 py-1 text-xs font-bold rounded border ${newPostType === "announcement" ? "bg-indigo-600 border-indigo-500 text-white" : "bg-slate-900 border-slate-800 text-slate-400"}`}
+                        >
+                          📢 Comunicado
+                        </button>
+                        <button 
+                          type="button" 
+                          onClick={() => setNewPostType("poll")} 
+                          className={`flex-1 py-1 text-xs font-bold rounded border ${newPostType === "poll" ? "bg-purple-600 border-purple-500 text-white" : "bg-slate-900 border-slate-800 text-slate-400"}`}
+                        >
+                          📊 Encuesta
+                        </button>
+                      </div>
+
+                      <textarea 
+                        rows="3" 
+                        required 
+                        value={newPostContent} 
+                        onChange={(e) => setNewPostContent(e.target.value)} 
+                        placeholder="Mensaje o pregunta principal..." 
+                        className="w-full bg-slate-900 border border-slate-800 rounded p-2 text-xs text-white"
+                      />
+
+                      <input 
+                        type="url" 
+                        value={newPostImage} 
+                        onChange={(e) => setNewPostImage(e.target.value)} 
+                        placeholder="URL de imagen gamer (Opcional)" 
+                        className="w-full bg-slate-900 border border-slate-800 rounded p-2 text-xs text-white"
+                      />
+
+                      {newPostType === "poll" && (
+                        <div className="space-y-2 border-t border-slate-800 pt-2">
+                          <div className="flex justify-between items-center">
+                            <label className="text-[10px] text-purple-400 uppercase">Opciones de Encuesta</label>
+                            {newPostPollOptions.length < 5 && (
+                              <button type="button" onClick={handleAddOptionField} className="text-[10px] text-indigo-400 hover:underline">+ Añadir Opción</button>
+                            )}
+                          </div>
+                          {newPostPollOptions.map((opt, idx) => (
+                            <input 
+                              key={idx} 
+                              type="text" 
+                              value={opt} 
+                              onChange={(e) => handlePollOptionChange(idx, e.target.value)} 
+                              placeholder={`Opción ${idx + 1}`} 
+                              className="w-full bg-slate-900 border border-slate-800 rounded p-1.5 text-xs text-white"
+                            />
+                          ))}
+                        </div>
+                      )}
+
+                      <button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-2 rounded uppercase tracking-wider">
+                        Publicar en Canal Comunitario
+                      </button>
+                    </form>
+                  </div>
+
+                </div>
+
+              </div>
+            )}
+          </div>
+        ) : (
+          /* MODO JUGADORES */
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            {/* PANEL PRINCIPAL IZQUIERDO Y CENTRAL: SECCIONES */}
+            <div className="lg:col-span-2 space-y-6">
+
+              {/* SECCIÓN 1: INICIO (REGISTRO Y EXPLICACIÓN) */}
+              {activeTab === "inicio" && (
+                <div className="space-y-6">
+                  
+                  {/* Tarjetas Informativas */}
+                  <div className="bg-gradient-to-r from-slate-900 to-indigo-950 p-6 rounded-2xl border border-indigo-500/15 shadow-2xl relative overflow-hidden">
+                    <h2 className="text-xl md:text-2xl font-black text-white uppercase tracking-tight">
+                      🎮 RECOMPENSAS MENSUALES COMPLETANDO MISIONES
+                    </h2>
+                    <p className="text-slate-300 text-xs md:text-sm mt-2 leading-relaxed">
+                      Únete a las misiones oficiales para seguir comunidades de WhatsApp y acumula puntos. Invita a tus amigos con tu código personal y recibe **250 puntos adicionales** de forma instantánea. Canjea tus puntos por boletos en los sorteos mensuales de Diamantes, Pases Élite y Monedas del Juego.
+                    </p>
+                    <div className="flex flex-wrap gap-3 mt-4">
+                      <div className="bg-slate-950/80 px-4 py-2 rounded-xl border border-slate-800 text-center flex-1 min-w-[120px]">
+                        <span className="block text-[9px] text-slate-400 uppercase font-bold">Por Invitado</span>
+                        <span className="text-base font-black text-indigo-400">+250 Pts</span>
+                      </div>
+                      <div className="bg-slate-950/80 px-4 py-2 rounded-xl border border-slate-800 text-center flex-1 min-w-[120px]">
+                        <span className="block text-[9px] text-slate-400 uppercase font-bold">Por Misión</span>
+                        <span className="text-base font-black text-amber-400">Hasta +200 Pts</span>
+                      </div>
+                      <div className="bg-slate-950/80 px-4 py-2 rounded-xl border border-slate-800 text-center flex-1 min-w-[120px]">
+                        <span className="block text-[9px] text-slate-400 uppercase font-bold">Sorteos</span>
+                        <span className="text-base font-black text-emerald-400">Mensuales</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* FORMULARIO DE INGRESO / REGISTRO */}
+                  <div className="bg-slate-900 rounded-2xl border border-indigo-500/20 p-6 shadow-2xl">
+                    <div className="flex justify-between items-center mb-4">
+                      <h3 className="text-lg font-black text-white uppercase tracking-wider">
+                        📝 REGISTRO DE JUGADOR
+                      </h3>
+                      <span className="bg-indigo-500/10 text-indigo-400 text-[9px] font-black uppercase px-2 py-0.5 rounded">Rápido e Instantáneo</span>
+                    </div>
+
+                    <form onSubmit={handleRegister} className="space-y-4">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Selecciona tu Juego Favorito</label>
+                        <div className="grid grid-cols-3 gap-3">
+                          {[
+                            { name: "Free Fire", icon: "🔥" },
+                            { name: "Call of Duty", icon: "🔫" },
+                            { name: "Blood Strike", icon: "💥" }
+                          ].map((g) => (
+                            <button
+                              key={g.name}
+                              type="button"
+                              onClick={() => setRegGame(g.name)}
+                              className={`p-3 rounded-xl border-2 transition-all flex flex-col items-center justify-center gap-1 ${regGame === g.name ? "bg-indigo-600/20 border-indigo-500 text-white" : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"}`}
+                            >
+                              <span className="text-lg">{g.icon}</span>
+                              <span className="text-xs font-bold">{g.name}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs text-slate-400 font-bold mb-1 uppercase">Correo de Registro (Gmail)</label>
+                          <input 
+                            type="email"
+                            required
+                            value={regEmail}
+                            onChange={(e) => setRegEmail(e.target.value)}
+                            placeholder="ejemplo@gmail.com"
+                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 transition"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs text-slate-400 font-bold mb-1 uppercase">Nombre de Usuario del Juego</label>
+                          <input 
+                            type="text"
+                            required
+                            value={regUsername}
+                            onChange={(e) => setRegUsername(e.target.value)}
+                            placeholder="Ej. SniperFF_Pro"
+                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 transition"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs text-slate-400 font-bold mb-1 uppercase">Código de Referencia del Invitante (Opcional)</label>
+                        <input 
+                          type="text"
+                          value={regReferralInput}
+                          onChange={(e) => setRegReferralInput(e.target.value)}
+                          placeholder="Ej. GHOST99 (Le otorgará 250 puntos instantáneos al creador)"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 transition"
+                        />
+                      </div>
+
+                      {regError && <div className="p-3 bg-red-950/80 border border-red-500/30 text-red-400 text-xs rounded-xl font-bold">{regError}</div>}
+                      {regSuccess && <div className="p-3 bg-emerald-950/80 border border-emerald-500/30 text-emerald-400 text-xs rounded-xl font-bold">{regSuccess}</div>}
+
+                      <button 
+                        type="submit"
+                        className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-black py-2.5 rounded-xl transition uppercase text-xs tracking-wider"
+                      >
+                        🎮 {currentUser ? "Ingresar / Actualizar Cuenta" : "Registrar Cuenta e Iniciar"}
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              )}
+
+              {/* SECCIÓN 2: PESTAÑA DE MISIONES Y ENLACES DE WHATSAPP (PETICIÓN DEL USUARIO) */}
+              {activeTab === "misiones" && (
+                <div className="space-y-6">
+                  <div className="bg-slate-900 p-5 rounded-2xl border border-indigo-500/20">
+                    <h3 className="text-lg font-black text-white uppercase mb-1">🎯 MISIONES DE COMUNIDAD</h3>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Únete a las comunidades oficiales de WhatsApp de cada videojuego, sigue las instrucciones y gana puntos de forma automática para cambiarlos por boletos en los sorteos mensuales de Diamantes, Pases Élite y skins.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4">
+                    {missions.map((m) => {
+                      const isCompleted = currentUser?.completedMissions?.includes(m.id);
+                      return (
+                        <div 
+                          key={m.id} 
+                          className={`bg-slate-900 p-5 rounded-2xl border transition-all flex flex-col md:flex-row justify-between items-start md:items-center gap-4 ${isCompleted ? "border-emerald-500/30 bg-emerald-950/10" : "border-slate-800 hover:border-slate-700"}`}
+                        >
+                          <div className="space-y-1.5 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="bg-slate-950 text-indigo-400 text-[10px] font-black uppercase px-2 py-0.5 rounded border border-slate-800">
+                                {m.game}
+                              </span>
+                              <span className="bg-amber-950/80 text-amber-400 text-xs font-black px-2 py-0.5 rounded border border-amber-900/30">
+                                +{m.points} Puntos
+                              </span>
+                              {isCompleted && (
+                                <span className="bg-emerald-950 text-emerald-400 text-[10px] font-black uppercase px-2 py-0.5 rounded border border-emerald-900/30">
+                                  Completada ✅
+                                </span>
+                              )}
+                            </div>
+                            <h4 className="font-extrabold text-base text-white">{m.title}</h4>
+                            <p className="text-xs text-slate-400">{m.description}</p>
+                          </div>
+
+                          <div className="w-full md:w-auto">
+                            <button
+                              onClick={() => handleCompleteMission(m)}
+                              disabled={isCompleted}
+                              className={`w-full md:w-auto px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition ${isCompleted ? "bg-slate-800 text-slate-500 cursor-not-allowed" : "bg-indigo-600 hover:bg-indigo-500 text-white shadow shadow-indigo-600/20"}`}
+                            >
+                              {isCompleted ? "Completada" : "Ir a WhatsApp y Ganar"}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* SECCIÓN 3: COMUNIDAD TIPO WHATSAPP (CANAL INFORMATIVO) */}
+              {activeTab === "comunidad" && (
+                <div className="space-y-6">
+                  <div className="bg-slate-900 p-5 rounded-2xl border border-indigo-500/20">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-10 h-10 rounded-full bg-emerald-600 flex items-center justify-center text-white text-lg font-bold">
+                        💬
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-black text-white uppercase">📢 Canal Comunitario Oficial</h3>
+                        <p className="text-xs text-emerald-400 font-semibold uppercase tracking-wider">Lectura e Interacciones del Jugador</p>
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Este canal es unidireccional para mantener el espacio limpio de spam. El administrador publica comunicados, fotos, videos y encuestas. Tú puedes participar votando en las encuestas y reaccionando a los mensajes con emojis en tiempo real.
+                    </p>
+                  </div>
+
+                  <div className="space-y-4">
+                    {communityPosts.map((post) => (
+                      <div key={post.id} className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
+                        
+                        {/* Cabecera del Mensaje */}
+                        <div className="p-3 bg-slate-950/60 flex justify-between items-center border-b border-slate-800/40">
+                          <div className="flex items-center gap-2">
+                            <span className="w-5 h-5 rounded-full bg-gradient-to-tr from-purple-500 to-indigo-600 text-[9px] text-white flex items-center justify-center font-bold">👑</span>
+                            <span className="text-xs font-extrabold text-white">{post.author}</span>
+                            <span className="bg-indigo-950 text-indigo-400 text-[8px] font-black uppercase px-1.5 py-0.5 rounded">Verificado</span>
+                          </div>
+                          <span className="text-[9px] text-slate-500">{post.date}</span>
+                        </div>
+
+                        {/* Contenido del Mensaje */}
+                        <div className="p-4 md:p-6 space-y-4">
+                          <p className="text-xs md:text-sm text-slate-200 leading-relaxed font-medium">
+                            {post.content}
+                          </p>
+
+                          {post.image && (
+                            <div className="rounded-xl overflow-hidden max-h-72 border border-slate-800/50">
+                              <img src={post.image} alt="Imagen de publicación" className="w-full h-full object-cover" />
+                            </div>
+                          )}
+
+                          {/* Encuesta si aplica */}
+                          {post.type === "poll" && post.pollOptions && (
+                            <div className="bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-2">
+                              <h4 className="text-[10px] uppercase tracking-wider font-extrabold text-purple-400 mb-2">📊 Encuesta Activa</h4>
+                              {post.pollOptions.map((opt, oIdx) => {
+                                const totalVotes = post.pollOptions.reduce((acc, curr) => acc + curr.votes, 0);
+                                const percentage = totalVotes > 0 ? Math.round((opt.votes / totalVotes) * 100) : 0;
+                                const isSelected = post.userVoted === oIdx;
+
+                                return (
+                                  <button
+                                    key={oIdx}
+                                    onClick={() => handleVote(post.id, oIdx)}
+                                    disabled={post.userVoted !== null}
+                                    className={`w-full relative text-left p-2 rounded-lg border text-xs font-bold transition overflow-hidden flex justify-between items-center ${isSelected ? "border-purple-500 bg-purple-900/10 text-white" : "border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700"}`}
+                                  >
+                                    <div 
+                                      className="absolute left-0 top-0 bottom-0 bg-purple-600/10 transition-all duration-500" 
+                                      style={{ width: `${percentage}%` }}
+                                    />
+                                    <span className="relative z-10 flex items-center gap-2">
+                                      {isSelected && <span className="text-purple-400">✅</span>}
+                                      {opt.text}
+                                    </span>
+                                    <span className="relative z-10 text-[9px] text-slate-400 font-mono">
+                                      {opt.votes} votos ({percentage}%)
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Barra de Reacciones */}
+                        <div className="px-4 py-3 bg-slate-950/30 border-t border-slate-800/40 flex items-center justify-between gap-2 flex-wrap">
+                          <div className="flex items-center gap-1">
+                            {["🔥", "💖", "🎉", "👍"].map((emoji) => {
+                              const hasReacted = post.userReactions?.includes(emoji);
+                              return (
+                                <button
+                                  key={emoji}
+                                  onClick={() => handleReact(post.id, emoji)}
+                                  className={`px-2 py-0.5 text-xs rounded-full border transition flex items-center gap-1 ${hasReacted ? "bg-indigo-600/20 border-indigo-500 text-white" : "bg-slate-900 border-slate-800 text-slate-400"}`}
+                                >
+                                  <span>{emoji}</span>
+                                  <span className="text-[9px] font-bold font-mono">{post.reactions[emoji] || 0}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
+                            🔇 No tienes permisos para escribir
+                          </div>
+                        </div>
+
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* SECCIÓN 4: SORTEOS */}
+              {activeTab === "sorteos" && (
+                <div className="space-y-6">
+                  <div className="bg-slate-900 p-5 rounded-2xl border border-indigo-500/20">
+                    <h3 className="text-lg font-black text-white uppercase mb-1">🎁 SORTEOS MENSUALES ACTIVOS</h3>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Adquiere boletos para la rifa utilizando tus puntos ganados en misiones o referidos. Al final del mes, el Administrador ejecutará el sorteo de manera aleatoria. ¡Cuantos más boletos compres, mayores serán tus oportunidades!
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {giveaways.map((g) => {
+                      const userTickets = currentUser ? g.participants.filter(id => id === currentUser.id).length : 0;
+                      return (
+                        <div key={g.id} className="bg-slate-900 rounded-2xl border border-slate-800 p-5 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-indigo-500/50 transition-all">
+                          <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500" />
+                          
+                          <div>
+                            <span className="bg-indigo-950 text-indigo-400 text-[9px] font-black uppercase px-2 py-0.5 rounded tracking-wider">
+                              {g.type}
+                            </span>
+                            <h4 className="text-base font-extrabold text-white mt-2 group-hover:text-indigo-400 transition">
+                              {g.title}
+                            </h4>
+                            <p className="text-xs text-slate-400 mt-2 min-h-[40px]">
+                              {g.description}
+                            </p>
+
+                            <div className="bg-slate-950 p-2 rounded-lg border border-slate-800/80 my-4 text-center">
+                              <span className="block text-[8px] text-slate-500 uppercase font-black">Costo Boleto</span>
+                              <span className="text-base font-black text-amber-400">{g.cost} Puntos</span>
+                            </div>
+                          </div>
+
+                          <div className="space-y-2.5">
+                            <div className="flex justify-between items-center text-[10px] text-slate-400">
+                              <span>Boletos totales comprados:</span>
+                              <span className="font-bold text-white">{g.participants.length}</span>
+                            </div>
+                            <div className="flex justify-between items-center text-[10px] text-slate-400">
+                              <span>Tus boletos comprados:</span>
+                              <span className="font-bold text-indigo-400">{userTickets}</span>
+                            </div>
+
+                            <button
+                              onClick={() => handleEnterGiveaway(g.id)}
+                              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs py-2 rounded-lg transition uppercase tracking-wider"
+                            >
+                              🎟️ Adquirir Boleto
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Tabla de ganadores históricos */}
+                  <div className="bg-slate-900 p-5 rounded-2xl border border-slate-800">
+                    <h3 className="text-sm font-bold text-slate-300 uppercase mb-3">⭐ Ganadores del Sorteo Mensual Anterior</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {winnersHistory.map((winner, idx) => (
+                        <div key={idx} className="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center text-xs">
+                          <div>
+                            <span className="text-[10px] text-slate-500 block">{winner.date}</span>
+                            <span className="font-bold text-white">{winner.prize}</span>
+                          </div>
+                          <span className="text-emerald-400 font-extrabold bg-emerald-950/40 border border-emerald-900/30 px-2.5 py-1 rounded">
+                            👑 {winner.winnerName}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* SECCIÓN 5: TOP REFERIDOS */}
+              {activeTab === "top" && (
+                <div className="space-y-6">
+                  <div className="bg-slate-900 p-5 rounded-2xl border border-indigo-500/20">
+                    <h3 className="text-lg font-black text-white uppercase mb-1">🔥 Top Posiciones de Referidos</h3>
+                    <p className="text-xs text-slate-400">
+                      Revisa la lista de los jugadores líderes en referencias y acumulación de puntos de la temporada actual.
+                    </p>
+                  </div>
+
+                  <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-slate-950 border-b border-slate-800 text-[10px] font-black uppercase text-slate-400">
+                          <th className="py-2.5 px-4 text-center">Posición</th>
+                          <th className="py-2.5 px-4">Jugador</th>
+                          <th className="py-2.5 px-4 text-center">Invitados</th>
+                          <th className="py-2.5 px-4 text-center">Puntos Totales</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800 text-xs">
+                        {users
+                          .sort((a, b) => b.points - a.points)
+                          .map((u, index) => (
+                            <tr key={u.id} className="hover:bg-slate-800/20 transition">
+                              <td className="py-2.5 px-4 text-center font-bold">
+                                {index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `${index + 1}`}
+                              </td>
+                              <td className="py-2.5 px-4">
+                                <span className="font-black text-white">{u.username}</span>
+                                {u.id === currentUser?.id && <span className="ml-1 bg-indigo-600 text-white text-[8px] px-1 py-0.5 rounded font-black">Tú</span>}
+                              </td>
+                              <td className="py-2.5 px-4 text-center text-slate-300 font-bold">{u.referralsCount}</td>
+                              <td className="py-2.5 px-4 text-center">
+                                <span className="bg-amber-950 text-amber-400 px-2 py-0.5 rounded font-bold">{u.points} Pts</span>
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+            </div>
+
+            {/* BARRA LATERAL DERECHA (INFORMACIÓN DE TU CUENTA Y ENLACES) */}
+            <div className="space-y-6">
+              
+              {/* Bloque de tu cuenta */}
+              <div className="bg-slate-900 rounded-2xl border border-indigo-500/20 p-5 shadow-2xl relative overflow-hidden">
+                <h3 className="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-3">
+                  🎯 Perfil del Jugador
+                </h3>
+
+                {currentUser ? (
+                  <div className="space-y-4">
+                    <div>
+                      <span className="text-[9px] text-slate-500 uppercase block">Usuario Activo</span>
+                      <p className="text-base font-black text-white">{currentUser.username}</p>
+                      <span className="text-[10px] text-slate-400 font-mono">{currentUser.email}</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="bg-slate-950 p-2 rounded-xl border border-slate-800 text-center">
+                        <span className="text-[8px] text-slate-500 uppercase block font-black">Mis Puntos</span>
+                        <span className="text-sm font-black text-amber-400">{currentUser.points} Pts</span>
+                      </div>
+                      <div className="bg-slate-950 p-2 rounded-xl border border-slate-800 text-center">
+                        <span className="text-[8px] text-slate-500 uppercase block font-black">Misiones Listas</span>
+                        <span className="text-sm font-black text-indigo-400">
+                          {currentUser.completedMissions ? currentUser.completedMissions.length : 0}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="pt-2">
+                      <span className="text-[9px] text-slate-500 uppercase block mb-1 font-black">Mi Código de Referido</span>
+                      <div className="flex gap-1 bg-slate-950 p-2 rounded-xl border border-slate-800 items-center justify-between">
+                        <span className="text-xs font-black text-white font-mono tracking-wider ml-1">{currentUser.refCode}</span>
+                        <button 
+                          onClick={() => copyReferralCode(currentUser.refCode)}
+                          className="bg-indigo-600 hover:bg-indigo-500 text-white text-[9px] font-bold px-2 py-1 rounded transition"
+                        >
+                          Copiar
+                        </button>
+                      </div>
+                      <p className="text-[9px] text-slate-400 mt-1.5 leading-tight">
+                        Comparte este código con tus amigos para que lo ingresen al registrarse. **Sumas +250 puntos** por cada referido de inmediato.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-6">
+                    <span className="text-3xl block mb-2">👤</span>
+                    <p className="text-xs text-slate-400 font-medium">No has registrado tu cuenta aún. Completa el registro en la pestaña de Inicio para obtener tu código de invitación y sumar puntos.</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Bloque Misiones Rápidas */}
+              <div className="bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-3">
+                <h3 className="text-xs font-black text-slate-300 uppercase tracking-widest">
+                  🔗 Enlaces Oficiales de Misiones
+                </h3>
+                <p className="text-[10px] text-slate-400">Redirige tus redes directamente uniéndote a los canales oficiales definidos por nuestro Administrador:</p>
+                <div className="space-y-2">
+                  {missions.map((m) => (
+                    <a
+                      key={m.id}
+                      href={m.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between p-2 bg-slate-950 rounded-xl border border-slate-850 hover:border-indigo-500 transition text-xs font-bold text-slate-300 hover:text-white"
+                    >
+                      <span className="truncate">{m.title}</span>
+                      <span className="text-emerald-400 text-[10px]">Unirse ↗</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+
+              {/* Botón rápido a Comunidad */}
+              <div className="bg-slate-900 rounded-2xl border border-slate-800 p-5 text-center space-y-2">
+                <h4 className="text-xs font-bold text-white uppercase tracking-wider">¿Eres nuevo en la plataforma?</h4>
+                <p className="text-[10px] text-slate-400">Revisa los anuncios y participa en las votaciones directamente desde nuestro panel de comunicación.</p>
+                <button
+                  onClick={() => setActiveTab("comunidad")}
+                  className="w-full bg-slate-950 hover:bg-slate-850 text-white text-xs font-bold py-1.5 rounded-lg transition border border-slate-800"
+                >
+                  Ir al Canal Comunitario
+                </button>
+              </div>
+
+            </div>
+
+          </div>
+        )}
+
+      </main>
+
+      {/* PIE DE PÁGINA */}
+      <footer className="bg-slate-950 border-t border-slate-900 py-6 px-4 mt-12 text-center text-[11px] text-slate-500">
+        <div className="max-w-7xl mx-auto space-y-1.5">
+          <p className="font-bold text-indigo-400/80">🎮 GamerArena Control Panel - Versión 2.0</p>
+          <p>Esta plataforma es una simulación de fidelización para torneos e incentivos en Free Fire, Call of Duty y Blood Strike.</p>
+        </div>
+      </footer>
+
+    </div>
+  );
+}
+
+```
